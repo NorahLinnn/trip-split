@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>旅伴分帳（共用版）</title>
+<meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--bg:#f3f9e9;--card:#fff;--tx:#1f2a17;--mut:#6a7a5c;--bd:#dfeccb;--ac:#B6C199;--acx:#2a3318;--neg:#b91c1c;--pos:#3f7d14;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -72,7 +73,7 @@ const name=id=>(S.members.find(m=>m.id===id)||{name:"?"}).name;
 function renderMembers(){
   $("#members").innerHTML=`<h2 style="margin:0 0 ${S.members.length||addingM?10:0}px">朋友（${S.members.length}）<button class="x" id="tgm" style="font-size:20px;float:right">${addingM?"－":"＋"}</button></h2>`+
     S.members.map(m=>`<span class="chip">${esc(m.name)}<button class="x" data-rm="${esc(m.id)}">✕</button></span>`).join("")+
-    (addingM?`<div class="row" style="margin-top:6px"><input id="nm" placeholder="輸入名字"><button class="btn" id="addm">新增</button></div>`:"");
+    (addingM?`<div class="row" style="margin-top:6px"><input id="nm" maxlength="20" placeholder="輸入名字"><button class="btn" id="addm">新增</button></div>`:"");
   $("#tgm").onclick=()=>{addingM=!addingM;render()};
   if(addingM){$("#addm").onclick=addMember;$("#nm").onkeydown=e=>{if(e.key==="Enter")addMember()};$("#nm").focus()}
   document.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{
@@ -92,7 +93,7 @@ function viewAdd(){
   if(S.members.length<2)return `<div class="card empty">請先在上方新增至少兩位朋友。</div>`;
   const cats=Object.keys(S.cats);
   return `<div class="card"><h2>${editing?"編輯支出":"新增支出"}</h2>
-  <div class="row"><input id="ds" placeholder="說明（例如：晚餐）"><input id="am" type="number" inputmode="decimal" placeholder="金額" style="max-width:110px"><select id="cr" style="max-width:84px"><option value="TWD">台幣</option><option value="JPY">日圓</option><option value="USD">美金</option></select></div><div class="mut" id="cvt" style="margin:-2px 0 8px"></div>
+  <div class="row"><input id="ds" maxlength="100" placeholder="說明（例如：晚餐）"><input id="am" type="number" inputmode="decimal" placeholder="金額" style="max-width:110px"><select id="cr" style="max-width:84px"><option value="TWD">台幣</option><option value="JPY">日圓</option><option value="USD">美金</option></select></div><div class="mut" id="cvt" style="margin:-2px 0 8px"></div>
   <div class="row"><select id="ct">${cats.map(c=>`<option>${esc(c)}</option>`).join("")}</select><select id="sb"></select></div>
   <div class="row"><span class="mut" style="white-space:nowrap">付款人</span><select id="py">${S.members.map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join("")}</select></div>
   <div class="row"><span class="mut" style="white-space:nowrap">分攤方式</span><select id="md"><option value="eq">平均分攤</option><option value="cu">自訂金額</option></select></div>
@@ -104,7 +105,7 @@ function viewAdd(){
   <div class="row"><span style="width:84px">1 美金 =</span><input id="ru" type="number" step="0.01" value="${+S.rates.USD||0}"><span>台幣</span></div>
   <div class="row"><button class="btn" id="fx">取得今日匯率</button><span class="mut" id="fxs">${S.rates.date?(S.rates.manual?"手動設定於 ":"更新於 ")+S.rates.date:"可手動輸入，或按左側按鈕"}</span></div>
   <div class="mut">新增非台幣的支出時會自動取得當天匯率；每筆帳目會記下當下匯率，結算一律換成新台幣。</div></div></div>
-  <div class="card"><h2 style="margin:0">管理分類與子項目 <button class="x" id="tg" style="font-size:20px;float:right">${mgr?"－":"＋"}</button></h2><div style="${mgr?"margin-top:10px":"display:none"}">${cats.map(c=>`<div style="margin-bottom:8px"><b>${esc(c)}</b> <button class="x" data-dc="${esc(c)}">刪除分類</button><div>${S.cats[c].map(s=>`<span class="chip">${esc(s)}<button class="x" data-ds="${esc(s)}" data-pc="${esc(c)}">✕</button></span>`).join("")}</div></div>`).join("")}<div class="row"><input id="nc" placeholder="名稱"><select id="np"><option value="">＋新分類</option>${cats.map(c=>`<option>${esc(c)}</option>`).join("")}</select><button class="btn" id="addc">新增</button></div></div></div>
+  <div class="card"><h2 style="margin:0">管理分類與子項目 <button class="x" id="tg" style="font-size:20px;float:right">${mgr?"－":"＋"}</button></h2><div style="${mgr?"margin-top:10px":"display:none"}">${cats.map(c=>`<div style="margin-bottom:8px"><b>${esc(c)}</b> <button class="x" data-dc="${esc(c)}">刪除分類</button><div>${S.cats[c].map(s=>`<span class="chip">${esc(s)}<button class="x" data-ds="${esc(s)}" data-pc="${esc(c)}">✕</button></span>`).join("")}</div></div>`).join("")}<div class="row"><input id="nc" maxlength="40" placeholder="名稱"><select id="np"><option value="">＋新分類</option>${cats.map(c=>`<option>${esc(c)}</option>`).join("")}</select><button class="btn" id="addc">新增</button></div></div></div>
   <div class="card" id="recs"><h2>帳目紀錄</h2>${S.expenses.length?S.expenses.slice().reverse().map(e=>`<div class="li"><div><b>${esc(e.desc)}</b> <span class="mut">${esc(e.cat)} › ${esc(e.sub)}</span><div class="mut">${esc(name(e.payer))} 付 · ${e.split.map(id=>esc(name(id))+(e.custom?" "+money(e.shares[id]):"")).join("、")} 分攤</div></div><div>${e.cur&&e.cur!=="TWD"?`<span class="mut">${fmt(e.orig,e.cur)} ≈ </span>`:""}${money(e.amount)} <button class="x" data-ex="${esc(e.id)}">✎</button><button class="x" data-dx="${esc(e.id)}">✕</button></div></div>`).join(""):`<div class="empty">還沒有帳目</div>`}</div>`;
 }
 function bindAdd(){
@@ -206,7 +207,7 @@ function renderBar(){
   $("#sw").onclick=()=>{location.hash=""}}
 function showHome(msg){
   $("#app").hidden=true;$("#home").hidden=false;
-  $("#home").innerHTML=(msg?`<div class="card empty">${msg}</div>`:"")+`<div class="card"><h2>建立新旅程</h2><div class="row"><input id="tn" placeholder="旅程名稱（例如：日本五日遊）"><button class="btn" id="mk">建立</button></div></div>
+  $("#home").innerHTML=(msg?`<div class="card empty">${msg}</div>`:"")+`<div class="card"><h2>建立新旅程</h2><div class="row"><input id="tn" maxlength="60" placeholder="旅程名稱（例如：日本五日遊）"><button class="btn" id="mk">建立</button></div></div>
   <div class="card"><h2>加入旅程</h2><div class="row"><input id="jc" placeholder="貼上邀請連結或代碼"><button class="btn" id="jn">加入</button></div></div>
   ${recent().length?`<div class="card"><h2>最近的旅程</h2>${recent().map(r=>`<div class="li"><a href="#${esc(r.id)}">${esc(r.name)}</a></div>`).join("")}</div>`:""}`;
   $("#mk").onclick=async()=>{const name=$("#tn").value.trim()||"我們的旅程",id=rid();try{await setDoc(doc(db,"trips",id),{name,members:[],cats:DEF.cats,rates:DEF.rates,created:Date.now()});remember(id,name);location.hash=id}catch(e){fail(e)}};
