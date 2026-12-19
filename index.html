@@ -55,7 +55,7 @@ const recent=()=>{try{return JSON.parse(localStorage.getItem("recent-trips")||"[
 const remember=(id,name)=>{try{const r=recent().filter(x=>x.id!==id);r.unshift({id,name});localStorage.setItem("recent-trips",JSON.stringify(r.slice(0,10)))}catch(e){}};
 const COLORS=["#8bc34a","#f59e0b","#38bdf8","#f472b6","#a78bfa","#fb7185","#2dd4bf","#facc15"];
 const DEF={rates:{TWD:1,JPY:0.21,USD:31.5,date:""},members:[],cats:{"交通":["機票","車票","計程車"],"食物":["餐廳","飲料","零食"],"票券":["門票","活動"],"住宿":["飯店","民宿"]},expenses:[]};
-let S=load(),tab="add",who="all",mgr=false,addingM=false,editing=null,rateOpen=false,fxFail=false,curSel="TWD";
+let S=load(),tab="add",who="all",mgr=false,catFilter="all",addingM=false,editing=null,rateOpen=false,fxFail=false,curSel="TWD";
 const todayStr=new Date().toLocaleDateString("zh-TW");
 async function getFx(){const s=$("#fxs");if(s)s.textContent="取得中…";try{const r=await fetch("https://open.er-api.com/v6/latest/TWD");const d=await r.json();if(!d.rates)throw 0;S.rates.JPY=Math.round(1/d.rates.JPY*10000)/10000;S.rates.USD=Math.round(1/d.rates.USD*100)/100;S.rates.date=todayStr;S.rates.manual=false;save();if($("#rj"))$("#rj").value=S.rates.JPY;if($("#ru"))$("#ru").value=S.rates.USD;const s3=$("#fxs");if(s3)s3.textContent="更新於 "+todayStr;if($("#am"))$("#am").dispatchEvent(new Event("input"));return true}catch(e){fxFail=true;const s2=$("#fxs");if(s2)s2.textContent="無法自動取得（此環境可能限制連線），請手動輸入匯率";return false}}
 function autoFx(){return(curSel!=="TWD"&&S.rates.date!==todayStr&&!fxFail)?getFx():Promise.resolve()}
@@ -180,14 +180,18 @@ function pie(items){
 function viewStats(){
   if(!S.expenses.length)return `<div class="card empty">新增帳目後，這裡會顯示花費統計與圓餅圖。</div>`;
   const share=e=>who==="all"?e.amount:(e.shares[who]||0);
-  const cat={},sub={};let total=0;
-  S.expenses.forEach(e=>{const v=share(e);if(!v)return;total+=v;cat[e.cat]=(cat[e.cat]||0)+v;const k=e.cat+" › "+e.sub;sub[k]=(sub[k]||0)+v});
+  const cat={};let total=0;
+  S.expenses.forEach(e=>{const v=share(e);if(!v)return;total+=v;cat[e.cat]=(cat[e.cat]||0)+v});
   const items=Object.entries(cat).sort((a,b)=>b[1]-a[1]);
-  const subs=Object.entries(sub).sort((a,b)=>b[1]-a[1]);
+  const cf=items.some(([c])=>c===catFilter)?catFilter:"all";
+  const rows=S.expenses.map(e=>({e,v:share(e)})).filter(x=>x.v>0&&(cf==="all"||x.e.cat===cf)).sort((a,b)=>b.v-a.v);
+  const base=rows.reduce((t,x)=>t+x.v,0);
   return `<div class="card"><select id="who"><option value="all">全體總支出</option>${S.members.map(m=>`<option value="${esc(m.id)}" ${who===m.id?"selected":""}>${esc(m.name)} 的花費</option>`).join("")}</select>
   <div style="margin:10px 0"><div class="mut">${who==="all"?"團體總支出":esc(name(who))+" 實際負擔"}</div><div class="big">${money(total)}</div></div>
   ${items.length?`<div class="pie">${pie(items)}<div>${items.map((it,k)=>`<div><span class="dot" style="background:${COLORS[k%8]}"></span>${esc(it[0])} ${money(it[1])} <span class="mut">${Math.round(it[1]/total*100)}%</span></div>`).join("")}</div></div>`:`<div class="empty">此人沒有分攤任何項目</div>`}</div>
-  <div class="card"><h2>子項目明細</h2>${subs.map(([k,v])=>`<div class="li"><div>${esc(k)}</div><div>${money(v)} <span class="mut">${Math.round(v/total*100)}%</span></div></div>`).join("")}</div>`;
+  <div class="card"><h2>支出明細（由高到低）</h2><select id="cf"><option value="all">全部分類</option>${items.map(([c])=>`<option value="${esc(c)}" ${cf===c?"selected":""}>${esc(c)}</option>`).join("")}</select>
+  <div class="mut" style="margin:6px 0 4px">${cf==="all"?"全部":esc(cf)}：${rows.length} 筆，合計 ${money(base)}</div>
+  ${rows.map((x,i)=>`<div class="li"><div><span class="mut">${i+1}.</span> <b>${esc(x.e.desc)}</b> <span class="mut">${esc(x.e.cat)} › ${esc(x.e.sub)}</span></div><div style="text-align:right">${who!=="all"&&Math.round(x.v)!==Math.round(x.e.amount)?`<span class="mut">（總額 ${money(x.e.amount)}）</span> `:""}${money(x.v)} <span class="mut">${base?Math.round(x.v/base*100):0}%</span></div></div>`).join("")}</div>`;
 }
 
 function render(){
@@ -196,6 +200,7 @@ function render(){
   $("#view").innerHTML=tab==="add"?viewAdd():tab==="settle"?viewSettle():viewStats();
   if(tab==="add")bindAdd();
   if(tab==="stats"&&$("#who"))$("#who").onchange=e=>{who=e.target.value;render()};
+  if(tab==="stats"&&$("#cf"))$("#cf").onchange=e=>{catFilter=e.target.value;render()};
 }
 function softRender(){
   if(editing&&!S.expenses.some(x=>x.id===editing))editing=null;
